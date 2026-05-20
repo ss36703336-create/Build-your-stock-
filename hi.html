@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>트레이더스 리포트 모바일 (TRADERS REPORT MOBILE)</title>
+    <!-- 테일윈드 CSS 라이브러리 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        darkBg: '#080c14',
+                        cardBg: '#111724',
+                        borderClr: '#1d263b',
+                        upColor: '#10b981',   /* 상승 초록 */
+                        downColor: '#ef4444', /* 하락 빨강 */
+                        accentBlue: '#3b82f6',
+                        paperBg: '#f3ece0'    /* 신문 뉘앙스 서브 톤 */
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #03070c;
+            color: #f3f4f6;
+            font-family: 'Pretendard', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        /* 스크롤바 모바일 최적화 */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #080c14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1d263b;
+            border-radius: 2px;
+        }
+        /* 인풋 터치 줌 방지 */
+        input[type="number"] {
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 모바일 한 손 파지 최적화 뷰포트 컨테이너 -->
+    <div class="w-full max-w-md min-h-screen bg-darkBg border-x border-borderClr flex flex-col relative shadow-2xl">
+        
+        <!-- 튜토리얼 모달 팝업 (모바일 특화) -->
+        <div id="tutorial-modal" class="absolute inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-6 transition-all duration-300">
+            <div class="bg-cardBg border border-borderClr rounded-3xl p-6 w-full max-w-sm shadow-2xl text-center">
+                <div class="w-14 h-14 bg-accentBlue/10 text-accentBlue rounded-full flex items-center justify-center mx-auto mb-5 text-xl">
+                    <i class="fa-solid fa-mobile-screen-button animate-bounce"></i>
+                </div>
+                <h2 class="text-xl font-extrabold text-white mb-2">모바일 투자 입문 가이드</h2>
+                <p class="text-xs text-accentBlue font-bold tracking-wider mb-5">와전되는 소문을 간파하라!</p>
+                
+                <div class="space-y-3.5 text-gray-300 text-xs mb-6 text-left bg-black/40 p-4 rounded-xl border border-borderClr/60 leading-relaxed">
+                    <p class="flex items-start gap-2">
+                        <span class="text-accentBlue font-bold">1.</span>
+                        <span>원하는 기업에 보유한 돈을 투자하세요!</span>
+                    </p>
+                    <p class="flex items-start gap-2">
+                        <span class="text-accentBlue font-bold">2.</span>
+                        <span>뉴스로 매일 바뀌는 현황을 신중하게 체크하세요!</span>
+                    </p>
+                    <p class="flex items-start gap-2 text-yellow-400">
+                        <span class="font-bold">⚠️</span>
+                        <span><strong>주의:</strong> 수집되는 소문은 일정 확률로 왜곡(와전)될 수 있어 반대의 대격변이 일어납니다!</span>
+                    </p>
+                </div>
+                <button onclick="startTradingFloor()" class="w-full bg-accentBlue hover:bg-blue-600 active:scale-95 text-white font-bold py-3.5 rounded-xl transition duration-200 text-sm">
+                    모바일 모의투자 시작
+                </button>
+            </div>
+        </div>
+
+        <!-- 기밀 취재 보고서 모달 (모바일 맞춤형) -->
+        <div id="prediction-modal" class="absolute inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-40 hidden p-4">
+            <div class="bg-cardBg border border-borderClr rounded-2xl p-5 w-full max-w-xs shadow-2xl flex flex-col max-h-[80vh]">
+                <div class="flex justify-between items-center border-b border-borderClr pb-3 mb-3">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-secret text-accentBlue"></i> 단독 기밀 취재 보고서
+                    </h3>
+                    <button onclick="togglePredictionModal(false)" class="text-gray-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                
+                <p class="text-[10px] text-yellow-500 font-bold bg-yellow-500/10 border border-yellow-500/20 p-2 rounded-lg mb-3 text-center leading-normal">
+                    ⚠️ 신뢰 등급에 따라 소문이 왜곡되거나 정반대의 악재/호재로 와전될 위험이 있습니다!
+                </p>
+
+                <div id="prediction-list-box" class="space-y-2.5 overflow-y-auto flex-1 pr-1 text-xs">
+                    <!-- 자바스크립트로 종목별 왜곡 정보 기입됨 -->
+                </div>
+                <button onclick="togglePredictionModal(false)" class="mt-4 w-full bg-borderClr text-gray-300 font-bold py-2.5 rounded-xl text-xs active:scale-95 transition">
+                    닫기
+                </button>
+            </div>
+        </div>
+
+        <!-- 🚨 마감 호외 속보 및 변동 상세 사유 알림판 (신문 레이아웃 모티프 모바일 모달) -->
+        <div id="breaking-modal" class="absolute inset-0 bg-black/95 backdrop-blur-md flex items-center justify-center z-50 hidden p-4">
+            <div class="bg-[#f2ebdf] text-slate-900 border-4 border-double border-slate-800 rounded-2xl p-5 w-full max-w-sm shadow-2xl flex flex-col max-h-[85vh]">
+                <div class="text-center border-b-2 border-slate-800 pb-3 mb-3">
+                    <span class="bg-red-600 text-white font-bold text-[10px] px-2 py-0.5 rounded tracking-widest uppercase">EXTRA (호외)</span>
+                    <h2 class="text-xl font-extrabold font-serif text-slate-950 mt-1">🚨 경제 연합 보도 석보</h2>
+                    <p class="text-[9px] text-slate-600 font-serif">시각 정보 와전 여부 및 최종 영업 마감 보고서</p>
+                </div>
+                
+                <!-- 스크롤 가능 구역 -->
+                <div id="breaking-changes-list" class="space-y-3.5 overflow-y-auto flex-1 pr-1 text-xs font-serif leading-relaxed">
+                    <!-- 각 기업 사유가 신문체 기사 형식으로 렌더링됨 -->
+                </div>
+
+                <button id="btn-next-day-confirm" class="mt-4 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl transition text-xs active:scale-95 shadow-md">
+                    지면 정보 확인 후 개장하기
+                </button>
+            </div>
+        </div>
+
+        <!-- 거래 금액 입력용 터치 오버레이 -->
+        <div id="trade-overlay" class="absolute inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-40 hidden p-4">
+            <div class="bg-cardBg border border-borderClr rounded-2xl p-5 w-full max-w-xs shadow-2xl">
+                <h3 id="trade-title" class="text-sm font-bold text-white text-center mb-1">거래 의뢰서</h3>
+                <p id="trade-stock-name" class="text-xs text-gray-400 text-center mb-4"></p>
+                
+                <div class="bg-darkBg border border-borderClr rounded-xl p-3 mb-3">
+                    <p id="trade-possible" class="text-[10px] text-gray-400 mb-1"></p>
+                    <input type="number" id="trade-amt-input" class="w-full bg-transparent text-white font-mono text-xl font-bold focus:outline-none text-right" value="50000">
+                </div>
+
+                <div id="quick-btn-group" class="grid grid-cols-4 gap-1.5 mb-5">
+                    <!-- 자바스크립트로 주입됨 -->
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="closeTradeModal()" class="flex-1 bg-borderClr text-gray-300 font-bold py-2.5 rounded-lg text-xs active:scale-95 transition">취소</button>
+                    <button id="btn-trade-confirm" onclick="confirmTrade()" class="flex-1 bg-accentBlue text-white font-bold py-2.5 rounded-lg text-xs active:scale-95 transition">확정</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 토스트 알림 메시지 -->
+        <div id="toast" class="absolute bottom-16 left-1/2 -translate-x-1/2 bg-accentBlue text-white font-bold text-xs px-5 py-2.5 rounded-full shadow-2xl z-50 opacity-0 pointer-events-none transition-all duration-300">알림</div>
+
+        <!-- ============================================== -->
+        <!-- 1. HEADER AREA -->
+        <!-- ============================================== -->
+        <header class="border-b border-borderClr p-4 bg-cardBg/20 relative shrink-0">
+            
+            <!-- 시간 진행 바 (상단에 밀착된 얇고 무소음의 슬라이더 게이지) -->
+            <div class="absolute top-0 left-0 w-full h-[2px] bg-borderClr">
+                <div id="time-progress" class="h-full bg-accentBlue transition-all duration-1000 ease-linear" style="width: 0%;"></div>
+            </div>
+
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span id="day-counter" class="bg-accentBlue/10 text-accentBlue px-2.5 py-0.5 rounded text-xs font-bold border border-accentBlue/20">DAY 1</span>
+                    <h1 class="text-xs font-black text-gray-400 tracking-tight flex items-center gap-1">
+                        <i class="fa-solid fa-chart-line-up text-accentBlue"></i> TRADERS MOBILE
+                    </h1>
+                </div>
+                <!-- 예측 찌라시 보기 버튼 (예보 탭 제거 및 터치형으로 배치) -->
+                <button onclick="togglePredictionModal(true)" class="bg-accentBlue text-white font-extrabold text-[10px] px-3 py-1.5 rounded-lg active:scale-95 transition flex items-center gap-1 shadow-lg shadow-blue-500/10">
+                    <i class="fa-solid fa-user-secret"></i> 기밀 보고서
+                </button>
+            </div>
+
+            <!-- 자산 요약 헤더 카드 -->
+            <div class="bg-cardBg/60 border border-borderClr p-3 rounded-xl flex items-center justify-between">
+                <div>
+                    <p class="text-[9px] text-gray-400 uppercase tracking-wider font-bold">보유 총자산</p>
+                    <p id="val-total-asset" class="text-base font-extrabold text-white font-mono leading-tight">1,000,000</p>
+                </div>
+                <div class="h-6 w-px bg-borderClr"></div>
+                <div>
+                    <p class="text-[9px] text-gray-400 uppercase tracking-wider font-bold">보유 자금</p>
+                    <p id="val-cash" class="text-xs font-bold text-gray-300 font-mono leading-tight">1,000,000</p>
+                </div>
+                <div class="h-6 w-px bg-borderClr"></div>
+                <div>
+                    <p class="text-[9px] text-gray-400 uppercase tracking-wider font-bold">투자중 금액</p>
+                    <p id="val-stock" class="text-xs font-bold text-gray-300 font-mono leading-tight">0</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- ============================================== -->
+        <!-- 2. MAIN WORKSPACE (SCROLL CONTAINER) -->
+        <!-- ============================================== -->
+        <main class="flex-1 overflow-y-auto p-3 flex flex-col gap-3 min-h-0">
+            
+            <!-- 실시간 차트 패널 (콤팩트 모바일형) -->
+            <section class="bg-cardBg/30 border border-borderClr rounded-xl p-3 flex flex-col shrink-0">
+                <div class="flex justify-between items-end mb-2">
+                    <div>
+                        <span class="text-[8px] text-gray-500 uppercase tracking-wider font-mono">STOCK FLOW</span>
+                        <h3 id="chart-stock-name" class="text-sm font-black text-white leading-none">쌤쏭전자</h3>
+                    </div>
+                    <div class="text-right">
+                        <span id="chart-price-val" class="text-sm font-black font-mono leading-none text-white">70,000</span>
+                    </div>
+                </div>
+
+                <!-- 캔버스 (크기 콤팩트 조율) -->
+                <div class="h-24 relative w-full">
+                    <canvas id="stockChart" class="w-full h-full block"></canvas>
+                </div>
+            </section>
+
+            <!-- 주식 종목 리스트 헤더 -->
+            <div class="flex justify-between items-center -mb-1 px-1">
+                <span class="text-[10px] font-bold text-gray-400 tracking-wider">거래 종목</span>
+                <span class="text-[9px] text-gray-500 font-semibold">각 종목 터치시 차트 갱신</span>
+            </div>
+
+            <!-- 주식 목록 컨테이너 -->
+            <section id="stock-list-container" class="space-y-2 flex-1 overflow-y-auto pr-0.5">
+                <!-- 자바스크립트로 스마트폰 전용 미니 그리드 카드가 박힙니다. -->
+            </section>
+
+            <!-- 연합 프레스 보도 기록실 (하단 고정형 미니 컴포넌트) -->
+            <section class="border border-borderClr/60 bg-cardBg/10 p-2.5 rounded-xl shrink-0">
+                <h4 class="text-[9px] font-bold text-gray-400 uppercase tracking-wider border-b border-borderClr/60 pb-1.5 mb-1.5 flex items-center gap-1">
+                    <i class="fa-solid fa-history text-accentBlue"></i> 보도 아카이브 로그
+                </h4>
+                <div id="news-feed-container" class="h-14 overflow-y-auto space-y-1.5 text-[10px]">
+                    <!-- 동적 로그 렌더링 -->
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- 3. JAVASCRIPT LOGIC -->
+    <!-- ============================================== -->
+    <script>
+        let startingCash = 1000000;
+        let cash = startingCash;
+        let day = 1;
+        
+        // 하루 한정 60초 주기 타이머
+        const dayDurationSeconds = 60;
+        let timeLeft = dayDurationSeconds;
+        let gameTimer = null;
+        let gameStarted = false;
+        
+        let selectedStockId = 'ss'; // 디폴트
+
+        // 8대 유서 깊은 패러디 대기업 데이터베이스
+        const stocks = [
+            { id: 'ss', name: '쌤쏭전자', symbol: 'SS', price: 70000, invested: 0, shares: 0, history: [], startPrice: 70000 },
+            { id: 'yt', name: '너튜브', symbol: 'YT', price: 150000, invested: 0, shares: 0, history: [], startPrice: 150000 },
+            { id: 'mp', name: '매플', symbol: 'MP', price: 220000, invested: 0, shares: 0, history: [], startPrice: 220000 },
+            { id: 'ts', name: '도슬라', symbol: 'TS', price: 280000, invested: 0, shares: 0, history: [], startPrice: 280000 },
+            { id: 'ms', name: '마이구미크로소프트', symbol: 'MS', price: 410000, invested: 0, shares: 0, history: [], startPrice: 410000 },
+            { id: 'nk', name: '나이끼', symbol: 'NK', price: 120000, invested: 0, shares: 0, history: [], startPrice: 120000 },
+            { id: 'md', name: '맥도날두', symbol: 'MD', price: 85000, invested: 0, shares: 0, history: [], startPrice: 85000 },
+            { id: 'fb', name: '페이스부욱', symbol: 'FB', price: 130000, invested: 0, shares: 0, history: [], startPrice: 130000 }
+        ];
+
+        // 8대 대기업 맞춤 왜곡 찌라시 루머 & 진실 풀 시나리오집
+        const scenarioPool = {
+            ss: [
+                { text: '차세대 칩셋 수율 안정화 성공으로 전 세계 대량 납품 소문', type: 'good', success: '쌤쏭전자 신형 반도체 테스트 통과! 막대한 시장 가치 평가 상승.', effect: 0.20, fail: '실제로는 신작 칩셋 내부 전력 누수 사태 발견으로 긴급 전량 리콜 확정!', failEffect: -0.18 },
+                { text: '신형 스마트폰 하드웨어 발열 결함에 관한 긴급 조사 위원회 설치 찌라시', type: 'bad', success: '철저한 조사 결과 완벽 무결 증명! 품질 우수성으로 판매 가속화.', effect: 0.16, fail: '쌤쏭 신형 단말기 배터리 심각한 설계 결함 폭로! 과열 사태로 여론 뭇매.', effect: -0.15 }
+            ],
+            yt: [
+                { text: '스트리밍 플랫폼 내 불법 광고 차단 신기능 무력화 소문', type: 'bad', success: '해킹 툴 차단 전면 성공으로 플랫폼 보안 견고함 확인.', effect: 0.14, fail: '무차별 우회 기술의 범람으로 유료 요금제 이탈 및 플랫폼 마진 비상 선포.', failEffect: -0.19 },
+                { text: '초고화질 전송 유료화 정책 기습 발표 예정 검토안 입수', type: 'good', success: '유료 멤버십 가입율 고공행진으로 매출 실적 정점 돌파.', effect: 0.22, fail: '사용자들의 극단적 집단 탈퇴 사태 발생으로 광고 노출 지표 수직 폭락.', failEffect: -0.15 }
+            ],
+            mp: [
+                { text: '공급망 제재 극복용 저가 부품 전사 도입 추진 비밀설', type: 'good', success: '품질 저하 없는 공급 다각화로 제품 순이익 구조 비약적 향상.', effect: 0.18, fail: '품질 지표 최저 하락 및 대량 불량 접수로 명품 브랜드 가치 하락.', failEffect: -0.14 },
+                { text: '독점 유료 앱 마켓의 불공정 거래 공정위 기습 재판 판결 대기', type: 'bad', success: '무죄 취지 최종 승소로 독자적 모바일 생태계 안정성 추가 확보.', effect: 0.15, fail: '반독점 유죄 및 천문학적 대규모 벌금 패널티 선고로 비지니스 모델 위축.', failEffect: -0.17 }
+            ],
+            ts: [
+                { text: '인간형 AI 인공지능 로봇 조립 라인 현업 전격 교대 투입 소문', type: 'good', success: '연간 공정 효율 증대 및 인건비 대폭 하락으로 영업 마진 증명.', effect: 0.25, fail: '심각한 기계 오작동 사태 발생으로 연말까지 조립 라인 전체 긴급 셧다운 지시.', failEffect: -0.22 },
+                { text: '화재 사고 원인 분석 결과 기습 배터리 전수 규제 권고 긴급안', type: 'bad', success: '공식 당국 정밀 감정 결과 무해 판결! 기밀 안전 기준 충족 확인.', effect: 0.15, fail: '결함 전면 확정으로 전면 폐차 권고 및 보상 충당금 적립으로 영업 실적 훼손.', failEffect: -0.20 }
+            ],
+            ms: [
+                { text: '글로벌 AI 데이터 연산 거점 수조 자금 조달 확정 비밀 미팅', type: 'good', success: '클라우드 연산망 인프라 구축 독점 지위 입증으로 글로벌 수주 성사.', effect: 0.17, fail: '인허가 당국의 규제 기습 발동으로 설비 투자 전면 정지 및 무기한 보류.', failEffect: -0.12 },
+                { text: '주요 정보 시스템 대규모 네트워크 과부하 장애 우려설', type: 'bad', success: '클라우드 자체 자동 예비 전력 성공으로 단 한 건의 유출 없이 완전 봉쇄.', effect: 0.12, fail: '전 세계 핵심 시스템 수 시간 무반응 먹통 사태로 신뢰 손실 및 보상 비용 부담.', failEffect: -0.16 }
+            ],
+            nk: [
+                { text: '최정상 아티스트 콜라보 패션 리미티드 패키지 전 세계 매진 전망', type: 'good', success: '드로우 경쟁 사상 최고 수치 폭발로 패션 브랜드 파워 재확인.', effect: 0.15, fail: '디자인 복제 이슈 누설 및 소송 돌입으로 상품 가치 사장 위기 봉착.', failEffect: -0.11 },
+                { text: '해외 위탁 제조 공장 거점의 노동법 분쟁 및 불법 총파업 루머', type: 'bad', success: '극적인 최저 합의 성사로 정상 운용 유지 및 지연 일정 완벽 해결.', effect: 0.11, fail: '장기 불법 공장 정지로 가을 신상품 출시 불가 선언 및 수급 비상.', failEffect: -0.14 }
+            ],
+            md: [
+                { text: '가성비 저가 대체육 도입 및 친환경 메뉴 완벽 교환 소문', type: 'good', success: '젊은 층을 타겟으로 한 친환경 마케팅 히트 및 신메뉴 기록적 품절.', effect: 0.13, fail: '인공 원료 인체 유해성 괴소문 발발로 대규모 불신주의 휩싸여 불매 직면.', failEffect: -0.13 },
+                { text: '해외 낙농 연합 공급 기습 중단으로 패티 수급 한계설', type: 'bad', success: '장기 사전 매칭 수입 선도 계약 확보로 업계 유일 원자재 타격 전면 회피.', effect: 0.10, fail: '핵심 육류 소스 긴급 중단으로 영업 매장 매출 지표 폭삭.', failEffect: -0.12 }
+            ],
+            fb: [
+                { text: '신세대용 독자 알고리즘 고도화 및 정밀 광고 피칭 극대화', type: 'good', success: '타겟 전환 매출지표 폭증으로 글로벌 기업들의 광고 단가 극비 입찰.', effect: 0.16, fail: '사용자 데이터 악의적 오남용 의심으로 법원 감사 착수 및 유저 폭발적 탈퇴.', failEffect: -0.13 },
+                { text: '글로벌 개인보호법 소송 연루 합의 배상금 역대급 책정 조율설', type: 'bad', success: '극적 사법적 완화 타결로 기소 중지 및 경영권 분쟁 전면 해소.', effect: 0.11, fail: '기록적 벌금 누적 판결 및 당 분기 회계 장부 전면 적자 대외 유포.', failEffect: -0.18 }
+            ]
+        };
+
+        // 당일 8개 전 기업 정보 예측 데이터 저장소
+        let currentDayScenarios = {};
+
+        // 캔버스 객체 초기 설정
+        let canvas = document.getElementById('stockChart');
+        let ctx = canvas.getContext('2d');
+
+        window.addEventListener('load', () => {
+            // 과거 주가 임의 보정 주입
+            stocks.forEach(s => {
+                for (let i = 0; i < 30; i++) {
+                    s.history.push(s.price);
+                }
+            });
+            
+            rollPredictionsForDay();
+            initStockList();
+            updateDashboard();
+            resizeCanvas();
+            drawChart();
+        });
+
+        // 리사이즈 지원
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            drawChart();
+        });
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+
+        function startTradingFloor() {
+            document.getElementById('tutorial-modal').classList.add('opacity-0');
+            setTimeout(() => {
+                document.getElementById('tutorial-modal').classList.add('hidden');
+                gameStarted = true;
+                startTimer();
+                addNewsLog('모바일 증시 개장', '8대 가상 종목의 비밀 투자 및 자금 거래가 승인되었습니다.', 0);
+            }, 300);
+        }
+
+        function startTimer() {
+            if (gameTimer) clearInterval(gameTimer);
+            timeLeft = dayDurationSeconds;
+            updateTimerUI();
+            
+            gameTimer = setInterval(() => {
+                timeLeft--;
+                updateTimerUI();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(gameTimer);
+                    triggerBreakingNews();
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const progress = (timeLeft / dayDurationSeconds) * 100;
+            // 오직 상단의 미적 게이지바로만 시간 연출 ("초도 안달고")
+            document.getElementById('time-progress').style.width = `${progress}%`;
+        }
+
+        // 찌라시 와전 확률 시스템 탑재된 첩보 생성기
+        function rollPredictionsForDay() {
+            currentDayScenarios = {};
+            const reliabilityGrades = [
+                { name: 'S급', rate: 0.05, desc: '신뢰성 확실 - 특급 보도' }, // 와전 확률 5%
+                { name: 'B급', rate: 0.25, desc: '내부인 제보 - 왜곡 가능' }, // 와전 확률 25%
+                { name: 'D급', rate: 0.50, desc: '인터넷 루머 - 와전 위험' }  // 와전 확률 50%
+            ];
+
+            stocks.forEach(s => {
+                const pool = scenarioPool[s.id];
+                const scenario = pool[Math.floor(Math.random() * pool.length)];
+                
+                // 루머의 신뢰도 등급 임의 책정
+                const grade = reliabilityGrades[Math.floor(Math.random() * reliabilityGrades.length)];
+                
+                // 실제 왜곡 여부 계산
+                const isDistorted = Math.random() < grade.rate;
+                
+                // 루머의 명시적 성격 (호재성 소문 vs 악재성 소문)
+                const rumorType = scenario.type; // 'good' or 'bad'
+
+                // 겉으로 보기에 호재인가 악재인가?
+                const isRumorGood = (rumorType === 'good');
+
+                // 실제 주가 적용 변동 결정
+                // 와전되었다면 루머 방향성과 반대의 결과가 일어남!
+                let actualSuccess = false;
+                if (isRumorGood) {
+                    // 호재 소문이 들리는데, 와전 안되면 성공(상승), 와전되면 실패(하락)
+                    actualSuccess = !isDistorted;
+                } else {
+                    // 악재 소문이 들리는데, 와전 안되면 실패(하락), 와전되면 반전 성공(상승)
+                    actualSuccess = isDistorted;
+                }
+
+                currentDayScenarios[s.id] = {
+                    stockId: s.id,
+                    name: s.name,
+                    forecastText: scenario.text,
+                    rumorType: rumorType, // 기밀 보고서에 보여줄 소문의 겉모습
+                    gradeName: grade.name,
+                    gradeDesc: grade.desc,
+                    isDistorted: isDistorted, // 실제 와전 여부
+                    
+                    // 실제 장마감 후 결과 텍스트 & 수치
+                    actualSuccess: actualSuccess,
+                    successText: scenario.success,
+                    failText: scenario.fail,
+                    effect: actualSuccess ? Math.abs(scenario.effect) : -Math.abs(scenario.failEffect || scenario.effect)
+                };
+            });
+        }
+
+        function togglePredictionModal(show) {
+            const modal = document.getElementById('prediction-modal');
+            const listContainer = document.getElementById('prediction-list-box');
+
+            if (show) {
+                listContainer.innerHTML = '';
+                stocks.forEach(s => {
+                    const scene = currentDayScenarios[s.id];
+                    
+                    const isGood = scene.rumorType === 'good';
+                    const colorClass = isGood ? 'text-upColor' : 'text-downColor';
+                    const icon = isGood ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down';
+                    
+                    // 등급에 따른 배지 컬러
+                    let gradeColor = 'bg-gray-500/10 text-gray-400 border-gray-500/20';
+                    if (scene.gradeName === 'S급') gradeColor = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                    if (scene.gradeName === 'D급') gradeColor = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+
+                    const row = document.createElement('div');
+                    row.className = 'p-3 bg-black/40 border border-borderClr rounded-xl flex flex-col gap-1';
+                    row.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-white">${s.name}</span>
+                            <span class="text-[9px] px-2 py-0.5 rounded border ${gradeColor} font-bold">${scene.gradeName} (${scene.gradeDesc})</span>
+                        </div>
+                        <p class="text-[11px] text-gray-300 mt-1 leading-normal">
+                            <span class="${colorClass} mr-1 font-bold"><i class="fa-solid ${icon}"></i> [소문]</span>
+                            ${scene.forecastText}
+                        </p>
+                    `;
+                    listContainer.appendChild(row);
+                });
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function triggerBreakingNews() {
+            const breakingChangesList = document.getElementById('breaking-changes-list');
+            breakingChangesList.innerHTML = '';
+
+            const container = document.createElement('div');
+            container.className = 'flex flex-col gap-3.5';
+
+            stocks.forEach(s => {
+                const scene = currentDayScenarios[s.id];
+                const prevPrice = s.price;
+                const actualEffect = scene.effect;
+
+                // 신규 자산 가격 계산 적용
+                s.price = Math.round(s.price * (1 + actualEffect));
+                if (s.price < 100) s.price = 100;
+
+                // 이력 데이터 반영
+                s.history.push(s.price);
+                if (s.history.length > 30) s.history.shift();
+
+                const percentText = (actualEffect >= 0 ? '+' : '') + (actualEffect * 100).toFixed(0) + '%';
+                const isUp = actualEffect >= 0;
+
+                const articleReason = isUp ? scene.successText : scene.failText;
+
+                // 와전 여부 시각화 전용 배지
+                let distortionBadge = '';
+                if (scene.isDistorted) {
+                    distortionBadge = `<span class="bg-red-600 text-white font-sans text-[8px] font-bold px-1.5 py-0.5 rounded animate-pulse">🚨 소식 와전!</span>`;
+                } else {
+                    distortionBadge = `<span class="bg-slate-700 text-slate-300 font-sans text-[8px] font-bold px-1.5 py-0.5 rounded">보고서 일치</span>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = `p-3.5 rounded-xl bg-white border border-slate-300 flex flex-col gap-1.5 shadow-sm`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-slate-300 pb-1.5">
+                        <span class="text-xs font-black text-slate-900">${s.name}</span>
+                        <div class="flex items-center gap-1.5">
+                            ${distortionBadge}
+                            <span class="text-xs font-mono font-bold ${isUp ? 'text-emerald-700' : 'text-red-600'}">${prevPrice.toLocaleString()} ➔ ${s.price.toLocaleString()} (${percentText})</span>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-800 font-serif leading-relaxed">${articleReason}</p>
+                `;
+                container.appendChild(card);
+
+                // 연합 프레스 아카이브 기록 작성
+                const displayLogTitle = scene.isDistorted ? `[와전] ${s.name}` : s.name;
+                addNewsLog(displayLogTitle, articleReason, actualEffect);
+            });
+
+            breakingChangesList.appendChild(container);
+
+            const nextDayBtn = document.getElementById('btn-next-day-confirm');
+            nextDayBtn.onclick = () => {
+                closeBreakingNews();
+            };
+
+            document.getElementById('breaking-modal').classList.remove('hidden');
+            document.getElementById('breaking-modal').classList.add('flex');
+        }
+
+        function closeBreakingNews() {
+            document.getElementById('breaking-modal').classList.add('hidden');
+            document.getElementById('breaking-modal').classList.remove('flex');
+            
+            day++;
+            stocks.forEach(s => {
+                s.startPrice = s.price; // 전일가 세팅
+            });
+
+            updateStockUIList();
+            updateDashboard();
+            drawChart();
+
+            rollPredictionsForDay();
+            startTimer();
+        }
+
+        let currentTradeMode = 'BUY';
+        let currentTradeStockId = 'ss';
+
+        function openTradeModal(mode, stockId, event) {
+            if (event) event.stopPropagation();
+
+            currentTradeMode = mode;
+            currentTradeStockId = stockId;
+            const stock = stocks.find(s => s.id === stockId);
+
+            const titleEl = document.getElementById('trade-title');
+            const nameEl = document.getElementById('trade-stock-name');
+            const possibleEl = document.getElementById('trade-possible');
+            const amtInput = document.getElementById('trade-amt-input');
+            const quickBtnGroup = document.getElementById('quick-btn-group');
+
+            titleEl.innerText = (mode === 'BUY') ? '자금 투자 의뢰서' : '자금 회수 의뢰서';
+            nameEl.innerText = `${stock.name} | 현재가치: ${stock.price.toLocaleString()}`;
+
+            quickBtnGroup.innerHTML = ''; 
+
+            if (mode === 'BUY') {
+                possibleEl.innerText = `가용 자금: ${cash.toLocaleString()}`;
+                amtInput.value = Math.min(100000, cash);
+                
+                const presets = [10000, 50000, 100000, 500000];
+                presets.forEach(p => {
+                    const btn = document.createElement('button');
+                    btn.className = 'bg-darkBg hover:bg-slate-800 text-gray-300 border border-borderClr text-[10px] font-bold py-2 rounded-lg transition active:scale-95';
+                    btn.innerText = `+ ${(p / 10000)}만`;
+                    btn.onclick = () => {
+                        let val = (parseInt(amtInput.value) || 0) + p;
+                        if (val > cash) val = cash;
+                        amtInput.value = val;
+                    };
+                    quickBtnGroup.appendChild(btn);
+                });
+                
+                const btnMax = document.createElement('button');
+                btnMax.className = 'col-span-4 bg-[#1d263b] text-white text-[10px] font-bold py-2 rounded-lg transition active:scale-95';
+                btnMax.innerText = `가용한 자금 전액 투자 (${cash.toLocaleString()})`;
+                btnMax.onclick = () => { amtInput.value = cash; };
+                quickBtnGroup.appendChild(btnMax);
+
+            } else {
+                const currentValuation = Math.round(stock.shares * stock.price);
+                possibleEl.innerText = `회수 가능 자산: ${currentValuation.toLocaleString()}`;
+                amtInput.value = currentValuation;
+
+                const percentages = [25, 50, 75, 100];
+                percentages.forEach(pct => {
+                    const btn = document.createElement('button');
+                    btn.className = 'bg-darkBg hover:bg-slate-800 text-gray-300 border border-borderClr text-[10px] font-bold py-2 rounded-lg transition active:scale-95';
+                    btn.innerText = `${pct}% 회수`;
+                    btn.onclick = () => {
+                        amtInput.value = Math.round(currentValuation * (pct / 100));
+                    };
+                    quickBtnGroup.appendChild(btn);
+                });
+            }
+
+            document.getElementById('trade-overlay').classList.remove('hidden');
+            document.getElementById('trade-overlay').classList.add('flex');
+        }
+
+        function closeTradeModal() {
+            document.getElementById('trade-overlay').classList.add('hidden');
+            document.getElementById('trade-overlay').classList.remove('flex');
+        }
+
+        function confirmTrade() {
+            const stock = stocks.find(s => s.id === currentTradeStockId);
+            const amt = parseInt(document.getElementById('trade-amt-input').value) || 0;
+
+            if (amt <= 0) {
+                showToast('금액 정보에 착오가 있습니다.');
+                return;
+            }
+
+            if (currentTradeMode === 'BUY') {
+                if (cash < amt) {
+                    showToast('보유 잔고가 부족합니다.');
+                    return;
+                }
+                
+                const addedShares = amt / stock.price;
+                stock.shares += addedShares;
+                stock.invested += amt;
+                cash -= amt;
+
+                showToast(`${stock.name} | ${amt.toLocaleString()} 투자 승인`);
+            } else {
+                const currentValuation = Math.round(stock.shares * stock.price);
+                
+                if (amt > currentValuation) {
+                    showToast('인출 한계를 초과하여 회수 불가합니다.');
+                    return;
+                }
+
+                const ratio = amt / currentValuation;
+                const soldShares = stock.shares * ratio;
+                const soldPrincipal = stock.invested * ratio;
+
+                stock.shares -= soldShares;
+                stock.invested -= soldPrincipal;
+                cash += amt;
+
+                if (stock.shares < 0.00001) {
+                    stock.shares = 0;
+                    stock.invested = 0;
+                }
+
+                showToast(`${stock.name} | ${amt.toLocaleString()} 투자 회수`);
+            }
+
+            closeTradeModal();
+            updateStockUIList();
+            updateDashboard();
+            drawChart();
+        }
+
+        function initStockList() {
+            const container = document.getElementById('stock-list-container');
+            container.innerHTML = '';
+
+            stocks.forEach(stock => {
+                const card = document.createElement('div');
+                card.id = `card-${stock.id}`;
+                card.className = `p-3 rounded-xl bg-cardBg/40 border border-borderClr cursor-pointer transition-all duration-200 flex flex-col gap-2 hover:border-accentBlue/40 ${stock.id === selectedStockId ? 'border-accentBlue bg-accentBlue/5' : ''}`;
+                card.onclick = () => selectStock(stock.id);
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[9px] font-mono font-bold text-gray-500">${stock.symbol}</span>
+                            <span class="text-xs font-bold text-white">${stock.name}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-bold text-white font-mono" id="price-${stock.id}">${stock.price.toLocaleString()}</span>
+                            <span class="text-[9px] font-bold font-mono text-gray-400 block" id="change-${stock.id}">0%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between border-t border-borderClr/60 pt-2">
+                        <div class="text-[9px] text-gray-400 font-medium" id="owned-${stock.id}">원금: 0 ➔ 평가: 0 (0.00%)</div>
+                        <div class="flex gap-1 shrink-0" onclick="event.stopPropagation();">
+                            <button class="bg-upColor/10 hover:bg-upColor hover:text-white text-upColor border border-upColor/20 px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition active:scale-95" onclick="openTradeModal('BUY', '${stock.id}', event)">투자</button>
+                            <button class="bg-downColor/10 hover:bg-downColor hover:text-white text-downColor border border-downColor/20 px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition active:scale-95" onclick="openTradeModal('SELL', '${stock.id}', event)">회수</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            updateStockUIList();
+        }
+
+        function selectStock(stockId) {
+            selectedStockId = stockId;
+            document.querySelectorAll('#stock-list-container > div').forEach(el => {
+                el.classList.remove('border-accentBlue', 'bg-accentBlue/5');
+            });
+            document.getElementById(`card-${stockId}`).classList.add('border-accentBlue', 'bg-accentBlue/5');
+
+            const stock = stocks.find(s => s.id === stockId);
+            document.getElementById('chart-stock-name').innerText = stock.name;
+            
+            drawChart();
+            updateDashboard();
+        }
+
+        function updateStockUIList() {
+            stocks.forEach(stock => {
+                const ownedEl = document.getElementById(`owned-${stock.id}`);
+                const currentValuation = Math.round(stock.shares * stock.price);
+                
+                if (stock.invested > 0) {
+                    const returnRate = ((currentValuation - stock.invested) / stock.invested) * 100;
+                    const colorClass = returnRate > 0 ? 'text-upColor' : (returnRate < 0 ? 'text-downColor' : 'text-gray-400');
+                    const signText = returnRate > 0 ? '+' : '';
+                    ownedEl.innerHTML = `
+                        원금: <span class="font-mono text-gray-200">${Math.round(stock.invested).toLocaleString()}</span> ➔ 
+                        <span class="font-bold ${colorClass}">평가: ${currentValuation.toLocaleString()} (${signText}${returnRate.toFixed(1)}%)</span>
+                    `;
+                } else {
+                    // 원금과 가치가 완전히 없을 때 요청사항에 따른 "0" 표시
+                    ownedEl.innerHTML = `
+                        원금: <span class="font-mono text-gray-500">0</span> ➔ <span>평가: 0 (0.00%)</span>
+                    `;
+                }
+
+                document.getElementById(`price-${stock.id}`).innerText = `${stock.price.toLocaleString()}`;
+
+                const yesterdayPrice = stock.startPrice;
+                const changeRate = ((stock.price - yesterdayPrice) / yesterdayPrice) * 100;
+                const changeEl = document.getElementById(`change-${stock.id}`);
+
+                if (changeRate > 0) {
+                    changeEl.innerText = `+${changeRate.toFixed(1)}%`;
+                    changeEl.className = 'text-[9px] font-bold font-mono text-upColor block';
+                } else if (changeRate < 0) {
+                    changeEl.innerText = `${changeRate.toFixed(1)}%`;
+                    changeEl.className = 'text-[9px] font-bold font-mono text-downColor block';
+                } else {
+                    changeEl.innerText = '0.0%';
+                    changeEl.className = 'text-[9px] font-bold font-mono text-gray-500 block';
+                }
+            });
+        }
+
+        function updateDashboard() {
+            let totalStockVal = 0;
+            stocks.forEach(s => {
+                totalStockVal += Math.round(s.shares * s.price);
+            });
+
+            const totalAssets = cash + totalStockVal;
+
+            document.getElementById('val-cash').innerText = `${cash.toLocaleString()}`;
+            document.getElementById('val-stock').innerText = `${totalStockVal.toLocaleString()}`;
+            document.getElementById('val-total-asset').innerText = `${totalAssets.toLocaleString()}`;
+
+            const currentStock = stocks.find(s => s.id === selectedStockId);
+            document.getElementById('chart-price-val').innerText = `${currentStock.price.toLocaleString()}`;
+
+            const changeRate = ((currentStock.price - currentStock.startPrice) / currentStock.startPrice) * 100;
+            if (changeRate > 0) {
+                document.getElementById('chart-price-val').className = 'text-sm font-black font-mono tracking-tight text-upColor';
+            } else if (changeRate < 0) {
+                document.getElementById('chart-price-val').className = 'text-sm font-black font-mono tracking-tight text-downColor';
+            } else {
+                document.getElementById('chart-price-val').className = 'text-sm font-black font-mono tracking-tight text-white';
+            }
+            
+            document.getElementById('day-counter').innerText = `DAY ${day}`;
+        }
+
+        function addNewsLog(title, content, impactVal) {
+            const feed = document.getElementById('news-feed-container');
+
+            const item = document.createElement('div');
+            item.className = 'flex justify-between gap-2 p-1.5 bg-black/40 border border-borderClr/60 rounded-lg leading-relaxed';
+
+            let impactSpan = '';
+            if (impactVal !== 0) {
+                const percentVal = Math.round(impactVal * 100);
+                impactSpan = `<span class="shrink-0 font-mono font-bold text-[9px] ${percentVal > 0 ? 'text-upColor' : 'text-downColor'}">${percentVal > 0 ? '+' : ''}${percentVal}%</span>`;
+            }
+
+            item.innerHTML = `
+                <div class="min-w-0 truncate">
+                    <span class="text-accentBlue font-mono font-bold mr-1">[D-${day}]</span>
+                    <strong class="text-gray-300 text-[10px]">${title}</strong>: 
+                    <span class="text-gray-400 text-[9px]">${content}</span>
+                </div>
+                ${impactSpan}
+            `;
+
+            feed.insertBefore(item, feed.firstChild);
+
+            if (feed.children.length > 15) {
+                feed.removeChild(feed.lastChild);
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        function drawChart() {
+            const stock = stocks.find(s => s.id === selectedStockId);
+            const data = stock.history;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (data.length < 2) return;
+
+            const paddingLeft = 40;
+            const paddingRight = 10;
+            const paddingTop = 10;
+            const paddingBottom = 15;
+            
+            const width = canvas.width - paddingLeft - paddingRight;
+            const height = canvas.height - paddingTop - paddingBottom;
+
+            let max = Math.max(...data);
+            let min = Math.min(...data);
+            
+            const diff = max - min;
+            max = max + (diff * 0.15 || 2000);
+            min = min - (diff * 0.15 || 2000);
+            if (min < 0) min = 0;
+
+            const getX = (index) => paddingLeft + (index / (data.length - 1)) * width;
+            const getY = (value) => paddingTop + height - ((value - min) / (max - min)) * height;
+
+            // 가로 점선 그리드 그리기
+            ctx.strokeStyle = 'rgba(29, 38, 59, 0.4)';
+            ctx.lineWidth = 1;
+            ctx.font = '8px JetBrains Mono';
+            ctx.fillStyle = '#64748b';
+
+            for (let i = 0; i <= 3; i++) {
+                const yVal = min + (i / 3) * (max - min);
+                const y = getY(yVal);
+                
+                ctx.beginPath();
+                ctx.moveTo(paddingLeft, y);
+                ctx.lineTo(paddingLeft + width, y);
+                ctx.stroke();
+
+                ctx.fillText(`${Math.round(yVal).toLocaleString()}`, 2, y + 3);
+            }
+
+            const changeRate = ((stock.price - stock.startPrice) / stock.startPrice) * 100;
+            const inkColor = changeRate >= 0 ? '#10b981' : '#ef4444';
+
+            // 면적 그라데이션 브러쉬 적용
+            const fillGradient = ctx.createLinearGradient(0, paddingTop, 0, paddingTop + height);
+            fillGradient.addColorStop(0, changeRate >= 0 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)');
+            fillGradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+            ctx.beginPath();
+            ctx.moveTo(getX(0), paddingTop + height);
+            for (let i = 0; i < data.length; i++) {
+                ctx.lineTo(getX(i), getY(data[i]));
+            }
+            ctx.lineTo(getX(data.length - 1), paddingTop + height);
+            ctx.closePath();
+            ctx.fillStyle = fillGradient;
+            ctx.fill();
+
+            // 본체 차트 선 긋기
+            ctx.beginPath();
+            ctx.moveTo(getX(0), getY(data[0]));
+            for (let i = 1; i < data.length; i++) {
+                ctx.lineTo(getX(i), getY(data[i]));
+            }
+            ctx.strokeStyle = inkColor;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 마지막 지점 마커 표기
+            const lastIdx = data.length - 1;
+            const lastX = getX(lastIdx);
+            const lastY = getY(data[lastIdx]);
+
+            ctx.beginPath();
+            ctx.arc(lastX, lastY, 4, 0, 2 * Math.PI);
+            ctx.fillStyle = inkColor;
+            ctx.fill();
+            ctx.strokeStyle = '#080c14';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+    </script>
+</body>
+</html>
